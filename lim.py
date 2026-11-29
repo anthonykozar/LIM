@@ -87,10 +87,26 @@ def tokenize(line, linenum):
 gProgramMemory = {}
 
 def readmemory(addr, indirect):
-    pass
+    if addr in gProgramMemory:
+        val = gProgramMemory[addr]
+    else:
+        val = addr
+    # do indirect addressing if requested
+    if indirect:
+        if val in gProgramMemory:
+            val = gProgramMemory[val]
+        # else: val = val
+
+    return val
 
 def writememory(addr, indirect, value):
-    pass
+    # do indirect addressing if requested
+    if indirect:
+        if addr in gProgramMemory:
+            addr = gProgramMemory[addr]
+        # else: addr = addr
+    gProgramMemory[addr] = value
+
 
 def execute(program, trace = False):
     steps = program[NUMDSTEPS]     # dictionary of numbered steps
