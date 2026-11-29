@@ -18,8 +18,8 @@ def printerr(message, line, linenum):
     sys.stderr.write("Error: " + message + " on line " + linenum + ":\n")
     sys.stderr.write("   " + line + '\n')
 
-def parsererr(message, stepnum, tokens, tokidx):
-    sys.stderr.write("Error: " + message + " in step " + expr2str(stepnum) + ":\n")
+def parsererr(message, linenum, tokens, tokidx):
+    sys.stderr.write("Error: " + message + " in line " + linenum + ":\n")
     # print up to 10 tokens for context
     lastidx = min(tokidx + 10, len(tokens))
     sys.stderr.write("   " + " ".join(map(str, tokens[tokidx:lastidx])) + '\n')
@@ -107,14 +107,52 @@ def writememory(addr, indirect, value):
         # else: addr = addr
     gProgramMemory[addr] = value
 
+# Stack functions
 
+# Parsing functions
+
+# A statement structure is a tuple (statement-type, list-of-memrefs).
+# The statement-type is one of SORT, WHILE, LSHIFT, RSHIFT, or ASHIFT.
+# list-of-memrefs is a list of memory references, each of which is a
+# pair (address, indirect?) where address is a non-negative integer
+# and indirect? is a boolean (True for indirect addressing or False for
+# direct addressing).
+
+def nextmemref(program, linenum, ip):
+    newip = ip
+    try:
+        tok = program[linenum][ip]
+        # check for '@'
+        if tok == POINTER:
+            indirect = True
+            newip += 1
+            tok = program[linenum][newip]
+        else:
+            indirect = False
+        # check for an integer address
+        if type(tok) == int:
+            memref = (tok, indirect)
+            newip += 1
+            return (memref, linenum, newip)
+        else:
+            parsererr("Unexpected token " + tok, linenum, program[linenum], newip)
+            return (False, linenum, ip)
+
+    except IndexError:
+        parsererr("Unexpected end of line ", linenum, program[linenum], ip)
+
+    return (False, linenum, ip)
+
+def nextstatement(program, linenum, ip):
+    stmttype = None
+    memrefs = []
+    
 def execute(program, trace = False):
-    steps = program[NUMDSTEPS]     # dictionary of numbered steps
-    # exprsteps = program[EXPRSTEPS] # list of expression steps
-    curstep = startstep
+    linenum = 0
+    ip = 0 # instruction pointer
     done = False
     while not done:
-        step = findstep(curstep, program)
+        statemt, linenum, ip = nextstatement(program, linenum, ip)
         (stepnum, instr) = preparestep(step, curstep)
         if trace:
             print STEP, curstep,
