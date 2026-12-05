@@ -15,11 +15,11 @@ import sys
 import argparse
 
 def printerr(message, line, linenum):
-    sys.stderr.write("Error: " + message + " on line " + linenum + ":\n")
+    sys.stderr.write("Error: " + message + " on line " + str(linenum) + ":\n")
     sys.stderr.write("   " + line + '\n')
 
 def parsererr(message, linenum, tokens, tokidx):
-    sys.stderr.write("Error: " + message + " in line " + linenum + ":\n")
+    sys.stderr.write("Error: " + message + " in line " + str(linenum+1) + ":\n")
     # print up to 10 tokens for context
     lastidx = min(tokidx + 10, len(tokens))
     sys.stderr.write("   " + " ".join(map(str, tokens[tokidx:lastidx])) + '\n')
@@ -35,7 +35,7 @@ RSHIFT = '>>'
 ASHIFT = '<<<'
 POINTER = '@'
 
-OP_TOKENS = [SORT, WHILE, LSHIFT, RSHIFT, ASHIFT, POINTER]
+OP_TOKENS = [SORT, WHILE, LSHIFT, RSHIFT, ASHIFT]
 
 # Tokenize one line of the program listing.
 # Returns a (possibly empty) list of tokens or False if an error occurs
@@ -70,7 +70,7 @@ def tokenize(line, linenum):
         if tokens[i].isdigit():
             # convert numeric string to an integer
             tokens[i] = int(tokens[i])
-        elif tokens[i] in OP_TOKENS:
+        elif tokens[i] in OP_TOKENS or tokens[i] == POINTER:
             continue
         else:
             printerr("Ilegal token '" + tokens[i] + "'", line, str(linenum))
@@ -139,13 +139,46 @@ def nextmemref(program, linenum, ip):
             return (False, linenum, ip)
 
     except IndexError:
-        parsererr("Unexpected end of line ", linenum, program[linenum], ip)
+        parsererr("Unexpected end of line", linenum, program[linenum], ip)
 
     return (False, linenum, ip)
 
 def nextstatement(program, linenum, ip):
     stmttype = None
     memrefs = []
+    # get the operand before the operator
+    mref, linenum, ip = nextmemref(program, linenum, ip)
+    if mref:
+        memrefs.append(mref)
+    else:
+        return (False, linenum, ip)
+
+    # get the operator
+    try:
+        stmttype = program[linenum][ip]
+        if not stmttype in OP_TOKENS:
+            parsererr("Expected an operator token but found " + stmttype, linenum, program[linenum], ip)
+            return (False, linenum, ip)
+    except IndexError:
+        parsererr("Expected an operator token but found end of line", linenum, program[linenum], ip)
+    ip += 1
+    
+    # get the operand after the operator
+    mref, linenum, ip = nextmemref(program, linenum, ip)
+    if mref:
+        memrefs.append(mref)
+    else:
+        return (False, linenum, ip)
+    
+    # check for additional sort operands
+    while ip < len(program[linenum]) and program[linenum][ip] == SORT:
+        mref, linenum, ip = nextmemref(program, linenum, ip+1)
+        if mref:
+            memrefs.append(mref)
+        else:
+            return (False, linenum, ip)
+
+    return ((stmttype, memrefs), linenum, ip)
     
 def execute(program, trace = False):
     linenum = 0
@@ -153,11 +186,12 @@ def execute(program, trace = False):
     done = False
     while not done:
         statemt, linenum, ip = nextstatement(program, linenum, ip)
-        (stepnum, instr) = preparestep(step, curstep)
+        if not statemt:
+            done = True
         if trace:
-            print STEP, curstep,
-            printinstruction(instr)
-        
+            print statemt
+
+        '''
         # execute the current step
         instrcode = instr[ICODE]
         if instr[ICODE] == iSTOP:
@@ -191,8 +225,18 @@ def execute(program, trace = False):
                 else:
                     warning("Unicode char value %d out of range." % instr[ARG1])
             curstep += 1
-        
-    return curstep
+        '''
+
+        # when the end of line is reached, check for any loops
+        if ip >= len(program[linenum]):
+            
+            # no more loops to finish, so advance to the next line
+            linenum += 1
+            ip = 0
+            if linenum >= len(program):
+                done = True
+    
+    return done
 
 # Expects a tuple of the form (instruction code, arg1, arg2)
 def printinstruction(instr):
