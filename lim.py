@@ -179,7 +179,14 @@ def nextstatement(program, linenum, ip):
             return (False, linenum, ip)
 
     return ((stmttype, memrefs), linenum, ip)
-    
+
+# Tuple indices
+
+# for statement
+OPERATOR = 0
+OPERANDS = 1
+
+# The interpreter parses one statement at a time and then executes it.
 def execute(program, trace = False):
     linenum = 0
     ip = 0 # instruction pointer
@@ -191,42 +198,19 @@ def execute(program, trace = False):
         if trace:
             print statemt
 
-        '''
-        # execute the current step
-        instrcode = instr[ICODE]
-        if instr[ICODE] == iSTOP:
-            done = True
+        # execute the current statement
+        op = statemt[OPERATOR]
+        if op == SORT:
+        	
+        elif op == LSHIFT:
+			
+        elif op == RSHIFT:
+            
+        elif op == ASHIFT:
+            
+        elif op == WHILE:
+        	
         
-        elif instr[ICODE] == iGOTO:
-            curstep = instr[ARG1]
-        
-        elif instr[ICODE] == iSWAP:
-            # get the target steps
-            target1 = instr[ARG1]
-            target2 = instr[ARG2]
-            (stepnum1, instr1) = preparestep(findstep(target1, program), target1)
-            (stepnum2, instr2) = preparestep(findstep(target2, program), target2)
-            # swap them in the program's numbered steps
-            steps[target1] = instr2
-            steps[target2] = instr1
-            curstep += 1
-        
-        elif instr[ICODE] == iOUTP:
-            if outformat == outINTEGER:
-                print instr[ARG1]
-            elif outformat == outASCII:
-                if instr[ARG1] >= 0 and instr[ARG1] <= 127:
-                    sys.stdout.write(chr(instr[ARG1]))
-                else:
-                    warning("ASCII char value %d out of range." % instr[ARG1])
-            elif outformat == outUNICODE:
-                if instr[ARG1] >= 0 and instr[ARG1] <= 65534:
-                    sys.stdout.write(unichr(instr[ARG1]))
-                else:
-                    warning("Unicode char value %d out of range." % instr[ARG1])
-            curstep += 1
-        '''
-
         # when the end of line is reached, check for any loops
         if ip >= len(program[linenum]):
             
