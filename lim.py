@@ -30,12 +30,12 @@ def warning(message):
 # Token constants
 SORT = '<'
 WHILE = '>'
-LSHIFT = '<<'
+LSHIFT0 = '<<'
 RSHIFT = '>>'
-ASHIFT = '<<<'
+LSHIFT1 = '<<<'
 POINTER = '@'
 
-OP_TOKENS = [SORT, WHILE, LSHIFT, RSHIFT, ASHIFT]
+OP_TOKENS = [SORT, WHILE, LSHIFT0, RSHIFT, LSHIFT1]
 
 # Tokenize one line of the program listing.
 # Returns a (possibly empty) list of tokens or False if an error occurs
@@ -99,7 +99,7 @@ def readmemory(addr, indirect):
 
     return val
 
-def writememory(addr, indirect, value):
+def writememory(value, addr, indirect):
     # do indirect addressing if requested
     if indirect:
         if addr in gProgramMemory:
@@ -112,7 +112,7 @@ def writememory(addr, indirect, value):
 # Parsing functions
 
 # A statement structure is a tuple (statement-type, list-of-memrefs).
-# The statement-type is one of SORT, WHILE, LSHIFT, RSHIFT, or ASHIFT.
+# The statement-type is one of SORT, WHILE, LSHIFT0, RSHIFT, or LSHIFT1.
 # list-of-memrefs is a list of memory references, each of which is a
 # pair (address, indirect?) where address is a non-negative integer
 # and indirect? is a boolean (True for indirect addressing or False for
@@ -200,16 +200,28 @@ def execute(program, trace = False):
 
         # execute the current statement
         op = statemt[OPERATOR]
+        leftoprnd = statemt[OPERANDS][0]
+        rightoprnd = statemt[OPERANDS][1]
         if op == SORT:
-        	
-        elif op == LSHIFT:
-			
+            pass
+        elif op == LSHIFT0:
+            val = readmemory(*leftoprnd)
+            shiftamt = readmemory(*rightoprnd)
+            newval = val << shiftamt
+            writememory(newval, *leftoprnd)
         elif op == RSHIFT:
-            
-        elif op == ASHIFT:
-            
+            val = readmemory(*leftoprnd)
+            shiftamt = readmemory(*rightoprnd)
+            newval = val >> shiftamt
+            writememory(newval, *leftoprnd)
+        elif op == LSHIFT1:
+            val = readmemory(*leftoprnd)
+            shiftamt = readmemory(*rightoprnd)
+            newval = val << shiftamt
+            newval += 2**shiftamt - 1
+            writememory(newval, *leftoprnd)
         elif op == WHILE:
-        	
+            pass
         
         # when the end of line is reached, check for any loops
         if ip >= len(program[linenum]):
@@ -274,4 +286,7 @@ if not program and type(program) is bool:
 
 # run the program with the specified options
 execute(tokenlines, args.trace)
+if args.trace:
+    print gProgramMemory
+
 sys.exit(EXIT_OK)
